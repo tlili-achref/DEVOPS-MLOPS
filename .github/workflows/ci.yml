@@ -1,0 +1,53 @@
+# Pipeline CI/CD du TP 1 — fichier .github/workflows/ci.yml
+name: CI — TP1 DevOps
+
+on:
+  push:
+    branches: [main]
+    paths: ["tp-devops/**", ".github/workflows/ci.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["tp-devops/**", ".github/workflows/ci.yml"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: tp-devops
+
+jobs:
+  test:
+    name: Lint et tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: tp-devops/requirements.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Analyse statique (flake8)
+        run: flake8 app/ tests/ --max-line-length=120
+
+      - name: Tests unitaires et d'intégration
+        run: pytest tests/ -v --cov=app --cov-report=term-missing
+
+  deploy:
+    name: Déploiement staging
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simuler un déploiement
+        run: |
+          echo "Déploiement de la version ${{ github.sha }} vers l'environnement de staging..."
+          echo "Auteur du commit : ${{ github.actor }}"
+          echo "Déploiement terminé."
